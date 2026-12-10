@@ -45,7 +45,7 @@ import (
 )
 
 func main() {
-	if os.Getenv("LAMBDA_TASK_ROOT") != "" && os.Getenv("AWS_EXECUTION_ENV") != "" {
+	if os.Getenv("LAMBDA_TASK_ROOT") != "" && os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		lambda.Start(func(ctx context.Context, evt events.CloudWatchEvent) error {
 			if evt.Source != "aws.ec2" {
 				log.Printf("unsupported event source: %q", evt.Source)
@@ -144,7 +144,9 @@ func run(ctx context.Context, suffix, zoneID, invokerID string) error {
 		var name string
 		for _, tag := range inst.Tags {
 			if *tag.Key == "Name" {
-				name = *tag.Value
+				// Route 53 returns names in lower case, match that so
+				// a record is never both updated and removed
+				name = strings.ToLower(*tag.Value)
 				break
 			}
 		}
